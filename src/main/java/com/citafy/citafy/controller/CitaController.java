@@ -98,6 +98,44 @@ public class CitaController {
             resultado.rejectValue("servicio", "negocio",
                     "El servicio no pertenece al negocio activo");
         }
+        
+     // Validar que la fecha y hora no sean pasadas
+        
+        if (cita.getFechaHora() != null
+                && cita.getFechaHora().isBefore(LocalDateTime.now())) {
+
+            resultado.rejectValue("fechaHora", "fecha.pasada",
+                    "No se permiten citas en fechas u horas pasadas.");
+        }
+
+        // Validar que el profesional no tenga citas solapadas
+        
+        if (!resultado.hasErrors()) {
+
+            LocalDateTime inicio = cita.getFechaHora();
+
+            LocalDateTime fin = inicio.plusMinutes(
+                    cita.getServicio().getDuracionMinutos());
+
+            boolean solapada = citaRepository.findAll().stream()
+                    .filter(c -> c.getProfesional().getId()
+                            .equals(cita.getProfesional().getId()))
+                    .filter(c -> c.getEstado() != EstadoCita.CANCELADA)
+                    .anyMatch(c -> {
+                        LocalDateTime inicioExistente = c.getFechaHora();
+
+                        LocalDateTime finExistente = inicioExistente
+                                .plusMinutes(c.getServicio().getDuracionMinutos());
+
+                        return inicio.isBefore(finExistente)
+                                && fin.isAfter(inicioExistente);
+                    });
+
+            if (solapada) {
+                resultado.rejectValue("fechaHora", "cita.solapada",
+                        "El profesional ya tiene una cita en ese horario.");
+            }
+        }
 
         if (resultado.hasErrors()) {
             cargarListas(model, negocio);
