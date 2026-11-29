@@ -148,7 +148,54 @@ public class CitaController {
 
         return "redirect:/citas";
     }
+    
+    
+    @PostMapping("/{id}/estado")
+    public String cambiarEstado(
+            @PathVariable("id") Long id,
+            @RequestParam("estado") EstadoCita nuevoEstado,
+            @ModelAttribute(value = "negocioActivo", binding = false)
+            TipoNegocio negocio,
+            RedirectAttributes atributos) {
 
+        Cita cita = citaRepository.findById(id)
+                .filter(c -> c.getServicio().getTipoNegocio()
+                        .getId().equals(negocio.getId()))
+                .orElse(null);
+
+        if (cita == null) {
+            atributos.addFlashAttribute("error",
+                    "La cita no existe en el negocio activo.");
+            return "redirect:/citas";
+        }
+
+        EstadoCita actual = cita.getEstado();
+
+        boolean valido =
+                (actual == EstadoCita.PENDIENTE
+                    && nuevoEstado == EstadoCita.CONFIRMADA)
+                || (actual == EstadoCita.CONFIRMADA
+                    && nuevoEstado == EstadoCita.COMPLETADA)
+                || ((actual == EstadoCita.PENDIENTE
+                    || actual == EstadoCita.CONFIRMADA)
+                    && nuevoEstado == EstadoCita.CANCELADA);
+
+        if (!valido) {
+            atributos.addFlashAttribute("error",
+                    "No se permite realizar este cambio de estado.");
+            return "redirect:/citas";
+        }
+
+        cita.setEstado(nuevoEstado);
+        citaRepository.save(cita);
+
+        atributos.addFlashAttribute("mensaje",
+                "Estado de la cita actualizado correctamente.");
+
+        return "redirect:/citas";
+    }
+    
+    
     private void cargarListas(Model model, TipoNegocio negocio) {
         model.addAttribute("clientes", clienteRepository.findAll());
         model.addAttribute("profesionales",
