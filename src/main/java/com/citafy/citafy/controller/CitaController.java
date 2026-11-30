@@ -19,6 +19,13 @@ import java.beans.PropertyEditorSupport;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import org.springframework.format.annotation.DateTimeFormat;
+
 @Controller
 @RequestMapping("/citas")
 public class CitaController {
@@ -193,6 +200,56 @@ public class CitaController {
                 "Estado de la cita actualizado correctamente.");
 
         return "redirect:/citas";
+    }
+    
+    
+    @GetMapping("/resumen")
+    public String resumen(
+            @RequestParam(value = "fecha", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fecha,
+            @ModelAttribute(value = "negocioActivo", binding = false)
+            TipoNegocio negocio, Model model) {
+
+        if (fecha == null) {
+            fecha = LocalDate.now();
+        }
+
+        List<Cita> citas = citaRepository
+                .findByServicio_TipoNegocio_IdAndFechaHoraGreaterThanEqualAndFechaHoraLessThan(
+                        negocio.getId(),
+                        fecha.atStartOfDay(),
+                        fecha.plusDays(1).atStartOfDay());
+
+        Map<String, Long> porEstado = new LinkedHashMap<>();
+
+        for (EstadoCita estado : EstadoCita.values()) {
+            porEstado.put(estado.name(), 0L);
+        }
+
+        Map<Long, Long> porProfesional = new LinkedHashMap<>();
+
+        var profesionales = profesionalRepository
+                .findByTipoNegocioId(negocio.getId());
+
+        for (var profesional : profesionales) {
+            porProfesional.put(profesional.getId(), 0L);
+        }
+
+        for (Cita cita : citas) {
+            porEstado.merge(cita.getEstado().name(), 1L, Long::sum);
+
+            porProfesional.merge(
+                    cita.getProfesional().getId(), 1L, Long::sum);
+        }
+
+        model.addAttribute("fecha", fecha);
+        model.addAttribute("total", citas.size());
+        model.addAttribute("porEstado", porEstado);
+        model.addAttribute("porProfesional", porProfesional);
+        model.addAttribute("profesionales", profesionales);
+
+        return "citas/resumen";
     }
     
     
