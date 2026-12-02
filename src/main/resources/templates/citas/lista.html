@@ -6,13 +6,19 @@
 </head>
 <body>
 <section>
+	<div class="d-flex justify-content-between align-items-center mb-3">
+	    <h1 class="h3 mb-0">Citas</h1>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h3 mb-0">Citas</h1>
-        <a th:href="@{/citas/nueva}" class="btn btn-primary">
-            Nueva cita
-        </a>
-    </div>
+	    <div class="d-flex gap-2">
+	        <a th:href="@{/citas/resumen}" class="btn btn-outline-primary">
+	            Resumen diario
+	        </a>
+
+	        <a th:href="@{/citas/nueva}" class="btn btn-primary">
+	            Nueva cita
+	        </a>
+	    </div>
+	</div>
 
     <div class="alert alert-success"
          th:if="${mensaje}" th:text="${mensaje}"></div>
