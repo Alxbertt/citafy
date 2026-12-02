@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
@@ -11,18 +10,18 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">Resumen diario de citas</h1>
 
-        <a th:href="@{/citas}" class="btn btn-secondary">
+        <a th:href="@{${agendaBase}}" class="btn btn-secondary">
             Volver a citas
         </a>
     </div>
 
-    <form th:action="@{/citas/resumen}" method="get"
+    <form th:action="@{|${agendaBase}/resumen|}" method="get"
           class="card card-body mb-4">
 
-        <label class="form-label">Seleccione una fecha</label>
+        <label for="fecha" class="form-label">Seleccione una fecha</label>
 
         <div class="d-flex gap-2">
-            <input type="date" name="fecha"
+            <input id="fecha" type="date" name="fecha"
                    th:value="${fecha}"
                    class="form-control" required>
 
@@ -42,25 +41,19 @@
     <h4 class="mb-3">Citas por estado</h4>
 
     <div class="row g-3 mb-4">
-
-        <div class="col-md-3 col-6"
-             th:each="e : ${porEstado}">
-
+        <div class="col-md-3 col-6" th:each="e : ${porEstado}">
             <div class="card text-center">
                 <div class="card-body">
-
                     <h6 th:text="${e.key}"
                         th:classappend="${e.key == 'PENDIENTE' ? 'text-warning' :
-                        (e.key == 'CONFIRMADA' ? 'text-primary' :
-                        (e.key == 'COMPLETADA' ? 'text-success' : 'text-danger'))}">
+                            (e.key == 'CONFIRMADA' ? 'text-primary' :
+                            (e.key == 'COMPLETADA' ? 'text-success' : 'text-danger'))}">
                     </h6>
 
                     <h2 th:text="${e.value}">0</h2>
-
                 </div>
             </div>
         </div>
-
     </div>
 
     <h4 class="mb-3">Citas por profesional</h4>

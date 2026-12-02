@@ -1,56 +1,48 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
 <head>
-    <title>Inicio · Citafy</title>
+    <title>Reserva tu cita · Citafy</title>
 </head>
 <body>
-<section>
-    <div class="p-5 mb-4 bg-white rounded-3 border text-center">
-        <h1 class="display-5 fw-bold">Bienvenido a Citafy</h1>
-        <p class="lead">
-            Gestiona las citas de tu barbería, clínica o salón en un solo lugar.
-        </p>
-        <a th:href="@{/citas}" class="btn btn-primary btn-lg">Ver citas</a>
+<section class="portada-citafy">
+
+    <div class="portada-interior">
+        <div>
+            <h1>Reserva tu cita en <span>segundos.</span></h1>
+
+            <p>
+                Encuentra clínicas, barberías y salones. Elige el negocio,
+                el servicio y el horario que te convengan. Si tienes un negocio,
+                gestiona tus citas desde un solo lugar.
+            </p>
+        </div>
+
+        <form th:action="@{/negocios}" method="get"
+              class="buscador-citafy" role="search">
+            <h2>Encuentra un negocio</h2>
+
+            <label for="nombre">Nombre del establecimiento</label>
+            <input id="nombre" name="nombre" type="search"
+                   placeholder="Ej. Barbería Central">
+
+            <label for="tipoId">Categoría</label>
+            <select id="tipoId" name="tipoId">
+                <option value="">Todas las categorías</option>
+                <option th:each="tipo : ${tiposNegocio}"
+                        th:value="${tipo.id}"
+                        th:text="${tipo.nombre}"></option>
+            </select>
+
+            <button class="accion-azul" type="submit">Buscar negocios</button>
+        </form>
     </div>
 
-    <div class="row g-3">
-        <div class="col-md-3">
-            <a th:href="@{/clientes}" class="card text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <h5 th:text="${negocioActivo != null ? negocioActivo.etiquetaCliente : 'Clientes'}">
-                        Clientes
-                    </h5>
-                </div>
-            </a>
-        </div>
+    <a th:if="${correoActual != null and !mostrarMiNegocio}"
+       class="enlace-portada" th:href="@{/mi-negocio}">
+        Configurar mi primer negocio
+    </a>
 
-        <div class="col-md-3">
-            <a th:href="@{/profesionales}" class="card text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <h5 th:text="${negocioActivo != null ? negocioActivo.etiquetaProfesional : 'Profesionales'}">
-                        Profesionales
-                    </h5>
-                </div>
-            </a>
-        </div>
-
-        <div class="col-md-3">
-            <a th:href="@{/servicios}" class="card text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <h5>Servicios</h5>
-                </div>
-            </a>
-        </div>
-
-        <div class="col-md-3">
-            <a th:href="@{/citas}" class="card text-decoration-none h-100">
-                <div class="card-body text-center">
-                    <h5>Citas</h5>
-                </div>
-            </a>
-        </div>
-    </div>
 </section>
 </body>
 </html>

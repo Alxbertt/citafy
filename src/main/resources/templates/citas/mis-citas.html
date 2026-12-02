@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Mis citas · Citafy</title>
+</head>
+<body>
+<section class="mx-auto py-3" style="max-width: 58rem">
+
+    <header class="d-flex flex-wrap justify-content-between align-items-center
+                   gap-3 border-bottom pb-3 mb-4">
+        <h1 class="fw-bold mb-0">Mis citas</h1>
+        <a class="btn btn-outline-primary" th:href="@{/negocios}">
+            Buscar negocios
+        </a>
+    </header>
+
+    <p th:if="${mensaje}" th:text="${mensaje}"
+       class="alert alert-success" role="status"></p>
+
+    <div th:replace="~{citas/mis-citas :: grupo('Próximas', ${proximas}, '🗓️', 'Aún no tienes citas próximas.')}"></div>
+
+    <div th:replace="~{citas/mis-citas :: grupo('Historial', ${historial}, '🕘', 'Aquí aparecerán tus citas pasadas, completadas o canceladas.')}"></div>
+
+</section>
+
+<div th:fragment="grupo(titulo, reservas, icono, vacio)" class="mb-5">
+    <h2 class="h4 mb-3 d-flex align-items-center gap-2">
+        <span aria-hidden="true" th:text="${icono}"></span>
+        <span th:text="${titulo}"></span>
+    </h2>
+
+    <p th:if="${reservas.isEmpty()}" th:text="${vacio}"
+       class="border rounded-3 p-3 text-secondary bg-white"></p>
+
+    <article th:each="c : ${reservas}" class="card rounded-3 shadow-sm mb-2">
+        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+
+            <div class="rounded-3 bg-primary-subtle text-primary-emphasis
+                        text-center px-3 py-2">
+                <strong class="d-block fs-4 lh-1"
+                        th:text="${#temporals.format(c.fechaHora, 'dd')}"></strong>
+                <small th:text="${#temporals.format(c.fechaHora, 'MM/yyyy')}"></small>
+            </div>
+
+            <div class="flex-grow-1">
+                <h3 class="h5 mb-1" th:text="${c.servicio.negocio.nombre}"></h3>
+
+                <p class="mb-1"
+                   th:text="|${c.servicio.nombre} · ${c.profesional.nombre}|"></p>
+
+                <small class="text-secondary"
+                       th:text="${#temporals.format(c.fechaHora, 'HH:mm')}"></small>
+            </div>
+
+            <span class="badge rounded-pill"
+                  th:text="${c.estado}"
+                  th:classappend="${c.estado.name() == 'PENDIENTE' ? 'text-bg-warning' :
+                      (c.estado.name() == 'CONFIRMADA' ? 'text-bg-primary' :
+                      (c.estado.name() == 'COMPLETADA' ? 'text-bg-success' : 'text-bg-secondary'))}">
+            </span>
+        </div>
+    </article>
+</div>
+
+</body>
+</html>

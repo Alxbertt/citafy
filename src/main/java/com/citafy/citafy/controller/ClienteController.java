@@ -7,11 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -24,29 +21,44 @@ public class ClienteController {
         this.clienteRepository = clienteRepository;
     }
 
+    @ModelAttribute("cliente")
+    public Cliente formulario() {
+        return new Cliente();
+    }
+
+    @InitBinder("cliente")
+    public void campos(WebDataBinder binder) {
+        binder.setAllowedFields("id", "nombre", "telefono", "correo");
+    }
+
+    private Cliente clienteDeRecepcion(Long id) {
+        return clienteRepository.findByIdAndUsuarioIsNull(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     @GetMapping
     public String listar(Model model) {
-        model.addAttribute("clientes", clienteRepository.findAll());
+        model.addAttribute("clientes", clienteRepository.findByUsuarioIsNull());
         return "clientes/lista";
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(Model model) {
-        model.addAttribute("cliente", new Cliente());
+    public String nuevo() {
         return "clientes/form";
     }
 
     @GetMapping("/{id}/editar")
     public String editar(@PathVariable Long id, Model model) {
-        Cliente cliente = clienteRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        model.addAttribute("cliente", cliente);
+        model.addAttribute("cliente", clienteDeRecepcion(id));
         return "clientes/form";
     }
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("cliente") Cliente cliente,
                           BindingResult result) {
+        if (cliente.getId() != null) {
+            clienteDeRecepcion(cliente.getId());
+        }
         if (result.hasErrors()) {
             return "clientes/form";
         }
@@ -56,7 +68,7 @@ public class ClienteController {
 
     @PostMapping("/{id}/eliminar")
     public String eliminar(@PathVariable Long id) {
-        clienteRepository.deleteById(id);
+        clienteRepository.delete(clienteDeRecepcion(id));
         return "redirect:/clientes";
     }
 }

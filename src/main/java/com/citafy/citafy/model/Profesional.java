@@ -20,6 +20,18 @@ public class Profesional {
     @JoinColumn(name = "tipo_negocio_id")
     private TipoNegocio tipoNegocio;
 
+    @ManyToOne
+    @JoinColumn(name = "negocio_id")
+    private Negocio negocio;
+
+    public Negocio getNegocio() {
+        return negocio;
+    }
+
+    public void setNegocio(Negocio negocio) {
+        this.negocio = negocio;
+    }
+
     public Profesional() {}
 
     public Profesional(String nombre, String especialidad, TipoNegocio tipoNegocio) {
@@ -34,6 +46,10 @@ public class Profesional {
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getEspecialidad() { return especialidad; }
     public void setEspecialidad(String especialidad) { this.especialidad = especialidad; }
-    public TipoNegocio getTipoNegocio() { return tipoNegocio; }
+
+    public TipoNegocio getTipoNegocio() {
+        return negocio == null ? tipoNegocio : negocio.getTipo();
+    }
+
     public void setTipoNegocio(TipoNegocio tipoNegocio) { this.tipoNegocio = tipoNegocio; }
 }

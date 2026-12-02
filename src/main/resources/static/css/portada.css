@@ -1,0 +1,160 @@
+.barra-citafy,
+body:has(.portada-citafy) {
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.barra-citafy {
+    background: #141a22;
+    border-bottom: 1px solid #2c3847;
+}
+
+.barra-interior,
+.barra-enlaces,
+.marca-citafy {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.barra-interior {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding-block: .8rem;
+}
+
+.barra-enlaces { flex-wrap: wrap; }
+.barra-enlaces form { margin: 0; }
+
+.barra-citafy a {
+    color: #e3eaf3;
+    text-decoration: none;
+}
+
+.barra-citafy a:hover,
+.enlace-portada:hover {
+    text-decoration: underline;
+}
+
+.marca-citafy {
+    gap: .5rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.marca-calendario {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: .55rem;
+    color: white;
+    background: #245fd4;
+}
+
+.accion-azul,
+.salir-citafy {
+    padding: .55rem 1rem;
+    border: 1px solid transparent;
+    border-radius: .55rem;
+    font-weight: 650;
+    color: white;
+    background: #225bcd;
+}
+
+.accion-azul:hover { background: #1749b4; }
+
+.salir-citafy {
+    background: transparent;
+    border-color: #536479;
+}
+
+body:has(.portada-citafy) {
+    background: radial-gradient(ellipse at 82% 25%, #1b2b42, #10151c 62%) !important;
+    color: #ecf3ff;
+}
+
+body:has(.portada-citafy) footer {
+    background: transparent !important;
+    color: #acb9ca !important;
+    border-color: #344354 !important;
+}
+
+.portada-citafy {
+    padding-block: clamp(3rem, 10vw, 8rem);
+}
+
+.portada-interior {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(17rem, 1fr);
+    gap: clamp(2rem, 7vw, 6rem);
+    align-items: center;
+}
+
+.portada-citafy h1 {
+    max-width: 13ch;
+    color: #a8ceff;
+    font-size: clamp(3rem, 6.5vw, 6.4rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.055em;
+}
+
+.portada-citafy h1 span { color: #559aff; }
+
+.portada-citafy p {
+    max-width: 48ch;
+    margin-top: 1.5rem;
+    color: #c3cfdf;
+    line-height: 1.7;
+}
+
+.buscador-citafy {
+    display: grid;
+    gap: .65rem;
+    padding: clamp(1.25rem, 3vw, 2.4rem);
+    border: 1px solid #384b63;
+    border-radius: 1.25rem;
+    background: #192330;
+    color-scheme: dark;
+}
+
+.buscador-citafy h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.buscador-citafy input,
+.buscador-citafy select {
+    width: 100%;
+    padding: .75rem;
+    border: 1px solid #536479;
+    border-radius: .5rem;
+    background: #111923;
+    color: #eef4ff;
+}
+
+.buscador-citafy input::placeholder { color: #aab8cb; }
+.buscador-citafy button { margin-top: .65rem; }
+
+.enlace-portada,
+.panel-recepcion a { color: #a8ceff; }
+
+.enlace-portada,
+.panel-recepcion {
+    display: block;
+    margin-top: 2rem;
+}
+
+.panel-recepcion form,
+.panel-recepcion div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .8rem;
+    margin-top: .8rem;
+}
+
+@media (max-width: 700px) {
+    .portada-interior { grid-template-columns: 1fr; }
+    .barra-enlaces { gap: .75rem; }
+}

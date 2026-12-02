@@ -25,6 +25,18 @@ public class Servicio {
     @JoinColumn(name = "tipo_negocio_id")
     private TipoNegocio tipoNegocio;
 
+    @ManyToOne
+    @JoinColumn(name = "negocio_id")
+    private Negocio negocio;
+
+    public Negocio getNegocio() {
+        return negocio;
+    }
+
+    public void setNegocio(Negocio negocio) {
+        this.negocio = negocio;
+    }
+
     public Servicio() {}
 
     public Servicio(String nombre, int duracionMinutos, BigDecimal precio, TipoNegocio tipoNegocio) {
@@ -42,6 +54,10 @@ public class Servicio {
     public void setDuracionMinutos(int duracionMinutos) { this.duracionMinutos = duracionMinutos; }
     public BigDecimal getPrecio() { return precio; }
     public void setPrecio(BigDecimal precio) { this.precio = precio; }
-    public TipoNegocio getTipoNegocio() { return tipoNegocio; }
+
+    public TipoNegocio getTipoNegocio() {
+        return negocio == null ? tipoNegocio : negocio.getTipo();
+    }
+
     public void setTipoNegocio(TipoNegocio tipoNegocio) { this.tipoNegocio = tipoNegocio; }
 }

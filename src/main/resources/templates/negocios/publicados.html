@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Buscar negocios · Citafy</title>
+</head>
+<body>
+<section>
+    <h1>Buscar negocios</h1>
+
+    <form method="get" th:action="@{/negocios}" class="row g-3 mb-4">
+        <div class="col-md-5">
+            <label for="nombre" class="form-label">Nombre del negocio</label>
+            <input id="nombre" name="nombre" type="search"
+                   class="form-control" th:value="${nombre}">
+        </div>
+
+        <div class="col-md-4">
+            <label for="tipoId" class="form-label">Categoría</label>
+            <select id="tipoId" name="tipoId" class="form-select">
+                <option value="">Todas las categorías</option>
+                <option th:each="tipo : ${tiposNegocio}"
+                        th:value="${tipo.id}"
+                        th:text="${tipo.nombre}"
+                        th:selected="${tipo.id == tipoId}">
+                </option>
+            </select>
+        </div>
+
+        <div class="col-md-3 d-flex gap-2 align-items-end">
+            <button type="submit" class="btn btn-primary">Buscar</button>
+            <a th:href="@{/negocios}" class="btn btn-outline-secondary">Limpiar</a>
+        </div>
+    </form>
+
+    <p th:if="${negocios.isEmpty()}"
+       th:text="${nombre.isEmpty() and tipoId == null
+           ? 'Todavía no hay negocios publicados.'
+           : 'Sin resultados para esta búsqueda.'}">
+    </p>
+
+    <div class="row g-3">
+        <article class="col-md-4" th:each="n : ${negocios}">
+            <div class="card card-body h-100">
+                <h2 class="h5" th:text="${n.nombre}"></h2>
+                <p th:text="${n.tipo.nombre}"></p>
+                <p th:text="${n.ubicacion}"></p>
+
+                <a th:href="@{/negocios/{id}(id=${n.id})}" class="mt-auto">
+                    Ver ficha
+                </a>
+            </div>
+        </article>
+    </div>
+</section>
+</body>
+</html>

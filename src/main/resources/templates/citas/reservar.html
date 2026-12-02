@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head><title>Reservar cita · Citafy</title></head>
+<body>
+<section class="mx-auto" style="max-width: 36rem">
+    <h1 class="h3" th:text="|Reservar en ${negocio.nombre}|"></h1>
+
+    <form method="post" th:action="@{/negocios/{id}/reservar(id=${negocio.id})}"
+          th:object="${form}" class="card card-body gap-2">
+
+        <p class="text-danger" th:each="error : ${#fields.globalErrors()}"
+           th:text="${error}"></p>
+
+        <label for="profesionalId">Profesional</label>
+        <select th:field="*{profesionalId}" class="form-select" required>
+            <option value="">Selecciona un profesional</option>
+            <option th:each="p : ${profesionales}" th:value="${p.id}"
+                    th:text="${p.nombre}"></option>
+        </select>
+
+        <label for="servicioId">Servicio</label>
+        <select th:field="*{servicioId}" class="form-select" required>
+            <option value="">Selecciona un servicio</option>
+            <option th:each="s : ${servicios}" th:value="${s.id}"
+                    th:text="|${s.nombre} · ${s.duracionMinutos} min · ${s.precio}|"></option>
+        </select>
+        <small class="text-danger"
+               th:if="${#fields.hasErrors('servicioId') or #fields.hasErrors('profesionalId')}">
+            Selecciona ambas opciones.
+        </small>
+
+        <label for="fechaHora">Fecha y hora</label>
+        <input type="datetime-local" th:field="*{fechaHora}" class="form-control" required>
+        <small class="text-danger" th:if="${#fields.hasErrors('fechaHora')}">
+            Indica una fecha y hora futuras.
+        </small>
+
+        <label for="telefono">Teléfono de contacto</label>
+        <input type="tel" th:field="*{telefono}" maxlength="40" class="form-control" required>
+        <small class="text-danger" th:if="${#fields.hasErrors('telefono')}">
+            Escribe un teléfono válido.
+        </small>
+
+        <button class="btn btn-primary" type="submit">Reservar</button>
+    </form>
+</section>
+</body>
+</html>
