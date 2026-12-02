@@ -13,6 +13,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.ArrayList;
 
 import java.security.Principal;
 import java.time.LocalDateTime;
@@ -117,8 +118,26 @@ public class ReservaController {
 
     @GetMapping("/mis-citas")
     public String misCitas(Principal sesion, Model model) {
-        model.addAttribute("citas",
-                citas.findByClienteUsuarioCorreoOrderByFechaHoraDesc(sesion.getName()));
+        var reservas = citas.findByClienteUsuarioCorreoOrderByFechaHoraDesc(sesion.getName());
+        var proximas = new ArrayList<Cita>();
+        var historial = new ArrayList<Cita>();
+        LocalDateTime ahora = LocalDateTime.now();
+
+        for (Cita cita : reservas) {
+            if (cita.getEstado() == EstadoCita.CONFIRMADA) {
+                continue;
+            }
+
+            if (cita.getEstado() == EstadoCita.PENDIENTE
+                    && !cita.getFechaHora().isBefore(ahora)) {
+                proximas.add(cita);
+            } else {
+                historial.add(cita);
+            }
+        }
+
+        model.addAttribute("proximas", proximas.reversed());
+        model.addAttribute("historial", historial);
         return "citas/mis-citas";
     }
 }
