@@ -1,87 +1,36 @@
 <nav xmlns:th="http://www.thymeleaf.org"
      th:fragment="navbar"
-     class="navbar navbar-expand-lg navbar-dark bg-primary">
-    <div class="container">
-        <a class="navbar-brand fw-bold" th:href="@{/}">Citafy</a>
+     class="barra-citafy"
+     aria-label="Navegación principal">
 
-        <button class="navbar-toggler" type="button"
-                data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
-                aria-controls="menuPrincipal" aria-expanded="false" aria-label="Menú">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+    <div class="container barra-interior">
+        <a class="marca-citafy" th:href="@{/}">
+            <span class="marca-calendario" aria-hidden="true">✓</span>
+            Citafy
+        </a>
 
-        <div class="collapse navbar-collapse" id="menuPrincipal">
-            <ul class="navbar-nav me-auto">
-                
-                <li class="nav-item" th:if="${correoActual != null}">
-                    <a class="nav-link" th:href="@{/mis-citas}">Mis citas</a>
-                </li>
+        <div class="barra-enlaces">
+            <a th:href="@{/negocios}"
+               th:text="${correoActual == null ? 'Buscar' : 'Negocios'}">
+                Buscar
+            </a>
 
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/negocios}">Negocios</a>
-                </li>
+            <th:block th:if="${correoActual == null}">
+                <a th:href="@{/ingresar}">Ingresar</a>
+                <a class="accion-azul" th:href="@{/registro}">Crear cuenta</a>
+            </th:block>
 
-                <li class="nav-item" th:if="${correoActual != null}">
-                    <a class="nav-link" th:href="@{/mi-negocio}">Mi negocio</a>
-                </li>
+            <th:block th:if="${correoActual != null}">
+                <a th:href="@{/mis-citas}">Mis citas</a>
 
-                <th:block th:if="${esRecepcion}">
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/clientes}"
-                           th:text="${negocioActivo != null ? negocioActivo.etiquetaCliente : 'Clientes'}">
-                            Clientes
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/profesionales}"
-                           th:text="${negocioActivo != null ? negocioActivo.etiquetaProfesional : 'Profesionales'}">
-                            Profesionales
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/servicios}">Servicios</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/citas}">Citas</a>
-                    </li>
-                </th:block>
+                <a th:if="${mostrarMiNegocio}" th:href="@{/mi-negocio}">
+                    Mi negocio
+                </a>
 
-                <th:block th:if="${correoActual == null}">
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/ingresar}">Ingresar</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" th:href="@{/registro}">Crear cuenta</a>
-                    </li>
-                </th:block>
-
-                <li class="nav-item" th:if="${correoActual != null}">
-                    <form method="post" th:action="@{/salir}">
-                        <button class="btn btn-outline-light btn-sm" type="submit">
-                            Cerrar sesión
-                        </button>
-                    </form>
-                </li>
-            </ul>
-
-            <div id="selector-negocio" th:if="${esRecepcion and negocioActivo != null}">
-                <form th:action="@{/negocio/seleccionar}" method="post"
-                      class="d-flex align-items-center gap-2 my-2 my-lg-0">
-                    <label for="tipo-negocio" class="text-white small">Negocio</label>
-
-                    <select id="tipo-negocio" name="tipoId"
-                            class="form-select form-select-sm" required>
-                        <option th:each="tipo : ${tiposNegocio}"
-                                th:value="${tipo.id}"
-                                th:text="${tipo.nombre}"
-                                th:selected="${tipo.id == negocioActivo.id}">
-                            Tipo de negocio
-                        </option>
-                    </select>
-
-                    <button type="submit" class="btn btn-sm btn-light">Aplicar</button>
+                <form th:action="@{/salir}" method="post">
+                    <button class="salir-citafy" type="submit">Cerrar sesión</button>
                 </form>
-            </div>
+            </th:block>
         </div>
     </div>
 </nav>
