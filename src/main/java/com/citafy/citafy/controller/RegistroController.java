@@ -5,7 +5,7 @@ import com.citafy.citafy.model.Usuario;
 import com.citafy.citafy.repository.UsuarioRepository;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -17,11 +17,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class RegistroController {
 
     private final UsuarioRepository usuarios;
-    private final Pbkdf2PasswordEncoder encoder =
-            Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    private final PasswordEncoder encoder;
 
-    public RegistroController(UsuarioRepository usuarios) {
-        this.usuarios = usuarios;
+    public RegistroController(UsuarioRepository usuarios, PasswordEncoder encoder) {
+    this.usuarios = usuarios;
+    this.encoder = encoder;
     }
 
     @GetMapping
@@ -61,6 +61,6 @@ public class RegistroController {
         }
 
         avisos.addFlashAttribute("exito", "Tu cuenta se creó correctamente.");
-        return "redirect:/registro";
+        return "redirect:/ingresar";
     }
 }

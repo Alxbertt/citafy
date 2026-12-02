@@ -18,6 +18,16 @@ public class HomeController {
         this.tipoNegocioRepository = tipoNegocioRepository;
     }
 
+    @GetMapping("/ingresar")
+    public String ingresar() {
+    return "cuentas/ingresar";
+    }
+
+    @GetMapping("/mi-cuenta")
+    public String miCuenta() {
+    return "index";
+    }
+    
     @GetMapping("/")
     public String inicio() {
         return "index";

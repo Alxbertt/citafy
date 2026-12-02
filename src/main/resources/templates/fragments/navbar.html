@@ -12,35 +12,50 @@
 
         <div class="collapse navbar-collapse" id="menuPrincipal">
             <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/clientes}"
-                       th:text="${negocioActivo != null ? negocioActivo.etiquetaCliente : 'Clientes'}">
-                        Clientes
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/profesionales}"
-                       th:text="${negocioActivo != null ? negocioActivo.etiquetaProfesional : 'Profesionales'}">
-                        Profesionales
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/servicios}">Servicios</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/citas}">Citas</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/registro}">Crear cuenta</a>
+
+                <th:block th:if="${esRecepcion}">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/clientes}"
+                           th:text="${negocioActivo != null ? negocioActivo.etiquetaCliente : 'Clientes'}">
+                            Clientes
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/profesionales}"
+                           th:text="${negocioActivo != null ? negocioActivo.etiquetaProfesional : 'Profesionales'}">
+                            Profesionales
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/servicios}">Servicios</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/citas}">Citas</a>
+                    </li>
+                </th:block>
+
+                <th:block th:if="${correoActual == null}">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/ingresar}">Ingresar</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/registro}">Crear cuenta</a>
+                    </li>
+                </th:block>
+
+                <li class="nav-item" th:if="${correoActual != null}">
+                    <form method="post" th:action="@{/salir}">
+                        <button class="btn btn-outline-light btn-sm" type="submit">
+                            Cerrar sesión
+                        </button>
+                    </form>
                 </li>
             </ul>
 
-            <div id="selector-negocio" th:if="${negocioActivo != null}">
+            <div id="selector-negocio" th:if="${esRecepcion and negocioActivo != null}">
                 <form th:action="@{/negocio/seleccionar}" method="post"
                       class="d-flex align-items-center gap-2 my-2 my-lg-0">
-                    <label for="tipo-negocio" class="text-white small">
-                        Negocio
-                    </label>
+                    <label for="tipo-negocio" class="text-white small">Negocio</label>
 
                     <select id="tipo-negocio" name="tipoId"
                             class="form-select form-select-sm" required>
@@ -52,9 +67,7 @@
                         </option>
                     </select>
 
-                    <button type="submit" class="btn btn-sm btn-light">
-                        Aplicar
-                    </button>
+                    <button type="submit" class="btn btn-sm btn-light">Aplicar</button>
                 </form>
             </div>
         </div>

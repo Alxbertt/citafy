@@ -1,4 +1,5 @@
 package com.citafy.citafy.model;
+
 import jakarta.persistence.*;
 
 @Entity
@@ -23,6 +24,33 @@ public class Usuario {
     @Enumerated(EnumType.STRING)
     @Column(name = "uso_inicial", nullable = false)
     private UsoInicial usoInicial;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean recepcion;
+
+    public boolean isRecepcion() {
+        return recepcion;
+    }
+
+    public String getCorreo() {
+        return correo;
+    }
+
+    public String getClaveHash() {
+        return claveHash;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public UsoInicial getUsoInicial() {
+        return usoInicial;
+    }
 
     protected Usuario() {}
 

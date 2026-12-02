@@ -3,6 +3,7 @@ package com.citafy.citafy.controller;
 import com.citafy.citafy.model.TipoNegocio;
 import com.citafy.citafy.repository.TipoNegocioRepository;
 import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -22,7 +23,9 @@ public class NegocioVista {
     }
 
     @ModelAttribute
-    public void agregarNegociosAlModelo(HttpSession sesion, Model modelo) {
+    public void agregarNegociosAlModelo(HttpSession sesion, HttpServletRequest request,Model modelo) {
+        modelo.addAttribute("correoActual", request.getRemoteUser());
+        modelo.addAttribute("esRecepcion", request.isUserInRole("RECEPCION"));
         List<TipoNegocio> tipos = tipoNegocioRepository.findAll(Sort.by("id"));
         Long idGuardado = (Long) sesion.getAttribute(TIPO_NEGOCIO_SESION);
 
