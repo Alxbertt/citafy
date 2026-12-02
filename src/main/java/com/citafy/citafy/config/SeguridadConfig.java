@@ -41,7 +41,7 @@ public class SeguridadConfig {
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/", "/registro", "/ingresar", "/error",
-                                "/css/**", "/images/**", "/favicon.ico").permitAll()
+                                "/negocios", "/css/**", "/images/**", "/favicon.ico").permitAll()
                         .requestMatchers("/citas/**", "/clientes/**", "/profesionales/**",
                                 "/servicios/**", "/negocio/seleccionar").hasRole("RECEPCION")
                         .anyRequest().authenticated())

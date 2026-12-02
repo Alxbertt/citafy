@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Negocios · Citafy</title>
+</head>
+<body>
+<section>
+    <h1>Negocios publicados</h1>
+
+    <p th:if="${negocios.isEmpty()}">
+        Todavía no hay negocios publicados.
+    </p>
+
+    <div class="row g-3">
+        <article class="col-md-4" th:each="n : ${negocios}">
+            <div class="card card-body h-100">
+                <h2 class="h5" th:text="${n.nombre}"></h2>
+                <p th:text="${n.tipo.nombre}"></p>
+                <p class="mb-0" th:text="${n.ubicacion}"></p>
+            </div>
+        </article>
+    </div>
+</section>
+</body>
+</html>

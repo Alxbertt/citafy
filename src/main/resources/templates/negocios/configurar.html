@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Mi negocio · Citafy</title>
+</head>
+<body>
+<section class="mx-auto" style="max-width: 36rem">
+    <h1>Mi negocio</h1>
+
+    <p th:if="${ficha == null}">
+        Guarda los datos como borrador para poder publicarlos.
+    </p>
+
+    <p th:if="${ficha != null}"
+       th:text="${ficha.publicado ? 'Estado: Publicado' : 'Estado: Borrador'}">
+    </p>
+
+    <p class="alert alert-success" role="status"
+       th:if="${aviso}" th:text="${aviso}"></p>
+
+    <form method="post" th:action="@{/mi-negocio}" th:object="${form}"
+          class="card card-body gap-2">
+
+        <p class="text-danger"
+           th:each="error : ${#fields.globalErrors()}"
+           th:text="${error}"></p>
+
+        <label for="nombre">Nombre del establecimiento</label>
+        <input class="form-control" th:field="*{nombre}"
+               maxlength="100" required>
+        <small class="text-danger" th:errors="*{nombre}"></small>
+
+        <label for="tipoId">Categoría</label>
+        <select class="form-select" th:field="*{tipoId}" required>
+            <option value="">Selecciona una categoría</option>
+            <option th:each="t : ${tiposNegocio}"
+                    th:value="${t.id}" th:text="${t.nombre}"></option>
+        </select>
+        <small class="text-danger" th:errors="*{tipoId}"></small>
+
+        <label for="ubicacion">Ubicación</label>
+        <input class="form-control" th:field="*{ubicacion}"
+               maxlength="180" required>
+        <small class="text-danger" th:errors="*{ubicacion}"></small>
+
+        <button class="btn btn-outline-primary" type="submit"
+                th:text="${ficha != null and ficha.publicado
+                          ? 'Guardar cambios' : 'Guardar borrador'}">
+        </button>
+
+        <button class="btn btn-primary" type="submit"
+                name="publicar" value="true"
+                th:if="${ficha != null and !ficha.publicado}">
+            Publicar negocio
+        </button>
+    </form>
+</section>
+</body>
+</html>
