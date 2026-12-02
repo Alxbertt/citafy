@@ -29,6 +29,22 @@ public class Cita {
     @Enumerated(EnumType.STRING)
     private EstadoCita estado = EstadoCita.PENDIENTE;
 
+    private Integer duracionReservada;
+
+    public void fijarDuracion() {
+    duracionReservada = servicio.getDuracionMinutos();
+    }
+
+    public boolean ocupa(LocalDateTime inicio, LocalDateTime fin) {
+        int minutos = duracionReservada == null
+            ? servicio.getDuracionMinutos()
+            : duracionReservada;
+
+        return estado != EstadoCita.CANCELADA
+            && fechaHora.isBefore(fin)
+            && fechaHora.plusMinutes(minutos).isAfter(inicio);
+    }
+
     private String notas;
 
     public Cita() {}

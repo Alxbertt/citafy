@@ -20,7 +20,22 @@ public class Cliente {
     @Email(message = "Correo no válido")
     private String correo;
 
+    @OneToOne
+    @JoinColumn(name = "usuario_id", unique = true)
+    private Usuario usuario;
+
+    public Usuario getUsuario() {
+        return usuario;
+    }
+
     public Cliente() {}
+
+    public Cliente(Usuario usuario, String telefono) {
+        this.usuario = usuario;
+        this.nombre = usuario.getNombre();
+        this.correo = usuario.getCorreo();
+        this.telefono = telefono;
+    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

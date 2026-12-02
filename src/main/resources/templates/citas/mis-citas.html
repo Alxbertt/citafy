@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head><title>Mis citas · Citafy</title></head>
+<body>
+<section>
+    <h1>Mis citas</h1>
+
+    <p th:if="${mensaje}" th:text="${mensaje}" class="alert alert-success"></p>
+    <p th:if="${citas.isEmpty()}">Todavía no tienes reservas.</p>
+
+    <article class="card card-body mb-3" th:each="c : ${citas}">
+        <h2 class="h5" th:text="${c.servicio.negocio.nombre}"></h2>
+        <p th:text="|${c.servicio.nombre} · ${c.profesional.nombre}|"></p>
+        <p class="mb-0"
+           th:text="|${#temporals.format(c.fechaHora, 'dd/MM/yyyy HH:mm')} · ${c.estado}|"></p>
+    </article>
+
+    <a th:href="@{/negocios}">Buscar negocios</a>
+</section>
+</body>
+</html>

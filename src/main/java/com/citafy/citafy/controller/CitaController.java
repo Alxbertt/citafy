@@ -1,46 +1,51 @@
 package com.citafy.citafy.controller;
 
-import com.citafy.citafy.model.Cita;
-import com.citafy.citafy.model.EstadoCita;
-import com.citafy.citafy.model.TipoNegocio;
-import com.citafy.citafy.repository.CitaRepository;
-import com.citafy.citafy.repository.ClienteRepository;
-import com.citafy.citafy.repository.ProfesionalRepository;
-import com.citafy.citafy.repository.ServicioRepository;
+import com.citafy.citafy.model.*;
+import com.citafy.citafy.repository.*;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.beans.PropertyEditorSupport;
+import java.security.Principal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Controller
-@RequestMapping("/citas")
 public class CitaController {
 
-    private final CitaRepository citaRepository;
-    private final ClienteRepository clienteRepository;
-    private final ProfesionalRepository profesionalRepository;
-    private final ServicioRepository servicioRepository;
+    private final CitaRepository citas;
+    private final ClienteRepository clientes;
+    private final ProfesionalRepository profesionales;
+    private final ServicioRepository servicios;
+    private final NegocioRepository negocios;
 
-    public CitaController(CitaRepository citaRepository,
-                          ClienteRepository clienteRepository,
-                          ProfesionalRepository profesionalRepository,
-                          ServicioRepository servicioRepository) {
-        this.citaRepository = citaRepository;
-        this.clienteRepository = clienteRepository;
-        this.profesionalRepository = profesionalRepository;
-        this.servicioRepository = servicioRepository;
+    public CitaController(CitaRepository citas, ClienteRepository clientes,
+                          ProfesionalRepository profesionales, ServicioRepository servicios,
+                          NegocioRepository negocios) {
+        this.citas = citas;
+        this.clientes = clientes;
+        this.profesionales = profesionales;
+        this.servicios = servicios;
+        this.negocios = negocios;
+    }
+
+    @ModelAttribute("cita")
+    public Cita formularioCita() {
+        return new Cita();
     }
 
     @InitBinder("cita")
@@ -55,172 +60,177 @@ public class CitaController {
 
             @Override
             public String getAsText() {
-                Object valor = getValue();
-                return valor == null ? "" : valor.toString();
+                return getValue() == null ? "" : getValue().toString();
             }
         });
     }
 
-    @GetMapping
+    @ModelAttribute("agendaBase")
+    public String agendaBase(HttpServletRequest request) {
+        String ruta = request.getAttribute(
+                HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE).toString();
+        return ruta.startsWith("/citas") ? "/citas" : "/mi-negocio/agenda";
+    }
+
+    private Negocio ficha(String base, Principal sesion) {
+        if (base.equals("/citas")) {
+            return null;
+        }
+        return negocios.findByPropietarioCorreo(sesion.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @GetMapping({"/citas", "/mi-negocio/agenda"})
     public String listar(
+            @ModelAttribute(value = "agendaBase", binding = false) String base,
+            Principal sesion,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(required = false) EstadoCita estado,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
+            @ModelAttribute(value = "negocioActivo", binding = false) TipoNegocio tipo,
+            Model model) {
 
-        model.addAttribute("citas", citaRepository.findAll().stream()
-                .filter(c -> c.getServicio().getTipoNegocio().getId()
-                        .equals(negocio.getId()))
-                .filter(c -> fecha == null
-                        || c.getFechaHora().toLocalDate().equals(fecha))
+        Negocio negocio = ficha(base, sesion);
+        List<Cita> agenda = negocio == null
+                ? citas.findByServicioNegocioIsNullAndServicioTipoNegocioIdOrderByFechaHora(tipo.getId())
+                : citas.findByServicioNegocioOrderByFechaHora(negocio);
+
+        model.addAttribute("citas", agenda.stream()
+                .filter(c -> fecha == null || c.getFechaHora().toLocalDate().equals(fecha))
                 .filter(c -> estado == null || c.getEstado() == estado)
-                .sorted(Comparator.comparing(Cita::getFechaHora))
                 .toList());
-
         model.addAttribute("estados", EstadoCita.values());
         model.addAttribute("fechaFiltro", fecha);
         model.addAttribute("estadoFiltro", estado);
-
         return "citas/lista";
     }
 
-    @GetMapping("/nueva")
+    @GetMapping("/citas/nueva")
     public String nueva(
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
-
-        model.addAttribute("cita", new Cita());
-        cargarListas(model, negocio);
+            @ModelAttribute(value = "negocioActivo", binding = false) TipoNegocio tipo,
+            Model model) {
+        cargarListas(model, tipo);
         return "citas/formulario";
     }
 
-    @PostMapping("/guardar")
+    @PostMapping("/citas/guardar")
+    @Transactional
     public String guardar(
             @Valid @ModelAttribute("cita") Cita cita,
             BindingResult resultado,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio,
-            Model model, RedirectAttributes atributos) {
+            @ModelAttribute(value = "negocioActivo", binding = false) TipoNegocio tipo,
+            Model model, RedirectAttributes avisos) {
 
+        if (cita.getCliente() != null && cita.getCliente().getUsuario() != null) {
+            resultado.rejectValue("cliente", "invalido", "Seleccione un cliente de recepción.");
+        }
         if (cita.getProfesional() != null
                 && (cita.getProfesional().getNegocio() != null
-                || !cita.getProfesional().getTipoNegocio().getId().equals(negocio.getId()))) {
-        resultado.rejectValue("profesional", "negocio",
-            "El profesional no pertenece al negocio activo");
-}
-
+                || !cita.getProfesional().getTipoNegocio().getId().equals(tipo.getId()))) {
+            resultado.rejectValue("profesional", "negocio",
+                    "El profesional no pertenece al negocio activo.");
+        }
         if (cita.getServicio() != null
                 && (cita.getServicio().getNegocio() != null
-                || !cita.getServicio().getTipoNegocio().getId().equals(negocio.getId()))) {
-        resultado.rejectValue("servicio", "negocio",
-            "El servicio no pertenece al negocio activo");
-}
-
-        // Validar que la fecha y hora no sean pasadas
-        if (cita.getFechaHora() != null
-                && cita.getFechaHora().isBefore(LocalDateTime.now())) {
+                || !cita.getServicio().getTipoNegocio().getId().equals(tipo.getId()))) {
+            resultado.rejectValue("servicio", "negocio",
+                    "El servicio no pertenece al negocio activo.");
+        }
+        if (cita.getFechaHora() != null && cita.getFechaHora().isBefore(LocalDateTime.now())) {
             resultado.rejectValue("fechaHora", "fecha.pasada",
                     "No se permiten citas en fechas u horas pasadas.");
         }
 
-        // Validar que el profesional no tenga citas solapadas
         if (!resultado.hasErrors()) {
+            Long id = cita.getProfesional().getId();
+            var profesional = profesionales.findOneByIdAndNegocio(id, null);
             LocalDateTime inicio = cita.getFechaHora();
-            LocalDateTime fin = inicio.plusMinutes(
-                    cita.getServicio().getDuracionMinutos());
+            LocalDateTime fin = inicio.plusMinutes(cita.getServicio().getDuracionMinutos());
 
-            boolean solapada = citaRepository.findAll().stream()
-                    .filter(c -> c.getProfesional().getId()
-                            .equals(cita.getProfesional().getId()))
-                    .filter(c -> c.getEstado() != EstadoCita.CANCELADA)
-                    .anyMatch(c -> {
-                        LocalDateTime inicioExistente = c.getFechaHora();
-                        LocalDateTime finExistente = inicioExistente
-                                .plusMinutes(c.getServicio().getDuracionMinutos());
-
-                        return inicio.isBefore(finExistente)
-                                && fin.isAfter(inicioExistente);
-                    });
-
-            if (solapada) {
+            if (profesional.isEmpty()
+                    || citas.findByProfesionalId(id).stream().anyMatch(c -> c.ocupa(inicio, fin))) {
                 resultado.rejectValue("fechaHora", "cita.solapada",
                         "El profesional ya tiene una cita en ese horario.");
             }
         }
 
         if (resultado.hasErrors()) {
-            cargarListas(model, negocio);
+            cargarListas(model, tipo);
             return "citas/formulario";
         }
 
         cita.setEstado(EstadoCita.PENDIENTE);
-        citaRepository.save(cita);
-        atributos.addFlashAttribute("mensaje", "Cita agendada correctamente.");
-
+        cita.fijarDuracion();
+        citas.save(cita);
+        avisos.addFlashAttribute("mensaje", "Cita agendada correctamente.");
         return "redirect:/citas";
     }
 
-    @PostMapping("/{id}/estado")
+    @PostMapping({"/citas/{id}/estado", "/mi-negocio/agenda/{id}/estado"})
+    @Transactional
     public String cambiarEstado(
-            @PathVariable("id") Long id,
-            @RequestParam("estado") EstadoCita nuevoEstado,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio,
-            RedirectAttributes atributos) {
+            @PathVariable Long id,
+            @RequestParam("estado") EstadoCita nuevo,
+            @ModelAttribute(value = "agendaBase", binding = false) String base,
+            Principal sesion,
+            @ModelAttribute(value = "negocioActivo", binding = false) TipoNegocio tipo,
+            RedirectAttributes avisos) {
 
-        Cita cita = citaRepository.findById(id)
-                .filter(c -> c.getServicio().getTipoNegocio()
-                        .getId().equals(negocio.getId()))
+        Negocio negocio = ficha(base, sesion);
+        Cita cita = citas.findOneByIdAndServicioNegocio(id, negocio)
+                .filter(c -> negocio != null
+                        || c.getServicio().getTipoNegocio().getId().equals(tipo.getId()))
                 .orElse(null);
 
         if (cita == null) {
-            atributos.addFlashAttribute("error",
-                    "La cita no existe en el negocio activo.");
-            return "redirect:/citas";
+            avisos.addFlashAttribute("error", "La cita no existe en el negocio activo.");
+            return "redirect:" + base;
         }
 
         EstadoCita actual = cita.getEstado();
-
         boolean valido =
-                (actual == EstadoCita.PENDIENTE
-                        && nuevoEstado == EstadoCita.CONFIRMADA)
-                || (actual == EstadoCita.CONFIRMADA
-                        && nuevoEstado == EstadoCita.COMPLETADA)
-                || ((actual == EstadoCita.PENDIENTE
-                        || actual == EstadoCita.CONFIRMADA)
-                        && nuevoEstado == EstadoCita.CANCELADA);
+                (actual == EstadoCita.PENDIENTE && nuevo == EstadoCita.CONFIRMADA)
+                || (actual == EstadoCita.CONFIRMADA && nuevo == EstadoCita.COMPLETADA)
+                || ((actual == EstadoCita.PENDIENTE || actual == EstadoCita.CONFIRMADA)
+                    && nuevo == EstadoCita.CANCELADA);
 
         if (!valido) {
-            atributos.addFlashAttribute("error",
-                    "No se permite realizar este cambio de estado.");
-            return "redirect:/citas";
+            avisos.addFlashAttribute("error", "No se permite realizar este cambio de estado.");
+            return "redirect:" + base;
         }
 
-        cita.setEstado(nuevoEstado);
-        citaRepository.save(cita);
-        atributos.addFlashAttribute("mensaje",
-                "Estado de la cita actualizado correctamente.");
-
-        return "redirect:/citas";
+        cita.setEstado(nuevo);
+        citas.save(cita);
+        avisos.addFlashAttribute("mensaje", "Estado de la cita actualizado correctamente.");
+        return "redirect:" + base;
     }
 
-    @GetMapping("/resumen")
+    @GetMapping({"/citas/resumen", "/mi-negocio/agenda/resumen"})
     public String resumen(
-            @RequestParam(value = "fecha", required = false)
+            @ModelAttribute(value = "agendaBase", binding = false) String base,
+            Principal sesion,
+            @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
+            @ModelAttribute(value = "negocioActivo", binding = false) TipoNegocio tipo,
+            Model model) {
 
         if (fecha == null) {
             fecha = LocalDate.now();
         }
 
-        List<Cita> citas = citaRepository
-                .findByServicio_TipoNegocio_IdAndFechaHoraGreaterThanEqualAndFechaHoraLessThan(
-                        negocio.getId(),
-                        fecha.atStartOfDay(),
-                        fecha.plusDays(1).atStartOfDay());
+        Negocio negocio = ficha(base, sesion);
+        LocalDateTime inicio = fecha.atStartOfDay();
+        LocalDateTime fin = fecha.plusDays(1).atStartOfDay();
+
+        List<Cita> delDia = negocio == null
+                ? citas.findByServicioNegocioIsNullAndServicioTipoNegocioIdAndFechaHoraGreaterThanEqualAndFechaHoraLessThan(
+                        tipo.getId(), inicio, fin)
+                : citas.findByServicioNegocioAndFechaHoraGreaterThanEqualAndFechaHoraLessThan(
+                        negocio, inicio, fin);
+
+        var equipo = negocio == null
+                ? profesionales.findByTipoNegocioIdAndNegocioIsNull(tipo.getId())
+                : profesionales.findByNegocio(negocio);
 
         Map<String, Long> porEstado = new LinkedHashMap<>();
         for (EstadoCita estado : EstadoCita.values()) {
@@ -228,32 +238,28 @@ public class CitaController {
         }
 
         Map<Long, Long> porProfesional = new LinkedHashMap<>();
-        var profesionales = profesionalRepository
-                .findByTipoNegocioIdAndNegocioIsNull(negocio.getId());
-
-        for (var profesional : profesionales) {
+        for (var profesional : equipo) {
             porProfesional.put(profesional.getId(), 0L);
         }
 
-        for (Cita cita : citas) {
+        for (Cita cita : delDia) {
             porEstado.merge(cita.getEstado().name(), 1L, Long::sum);
             porProfesional.merge(cita.getProfesional().getId(), 1L, Long::sum);
         }
 
         model.addAttribute("fecha", fecha);
-        model.addAttribute("total", citas.size());
+        model.addAttribute("total", delDia.size());
         model.addAttribute("porEstado", porEstado);
         model.addAttribute("porProfesional", porProfesional);
-        model.addAttribute("profesionales", profesionales);
-
+        model.addAttribute("profesionales", equipo);
         return "citas/resumen";
     }
 
-    private void cargarListas(Model model, TipoNegocio negocio) {
-        model.addAttribute("clientes", clienteRepository.findAll());
+    private void cargarListas(Model model, TipoNegocio tipo) {
+        model.addAttribute("clientes", clientes.findByUsuarioIsNull());
         model.addAttribute("profesionales",
-                profesionalRepository.findByTipoNegocioIdAndNegocioIsNull(negocio.getId()));
+                profesionales.findByTipoNegocioIdAndNegocioIsNull(tipo.getId()));
         model.addAttribute("servicios",
-                servicioRepository.findByTipoNegocioIdAndNegocioIsNull(negocio.getId()));
+                servicios.findByTipoNegocioIdAndNegocioIsNull(tipo.getId()));
     }
 }

@@ -12,6 +12,10 @@
 
         <div class="collapse navbar-collapse" id="menuPrincipal">
             <ul class="navbar-nav me-auto">
+                
+                <li class="nav-item" th:if="${correoActual != null}">
+                    <a class="nav-link" th:href="@{/mis-citas}">Mis citas</a>
+                </li>
 
                 <li class="nav-item">
                     <a class="nav-link" th:href="@{/negocios}">Negocios</a>

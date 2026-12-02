@@ -52,7 +52,7 @@ public class SeguridadConfig {
                         .loginProcessingUrl("/ingresar")
                         .usernameParameter("correo")
                         .passwordParameter("clave")
-                        .defaultSuccessUrl("/mi-cuenta", true)
+                        .defaultSuccessUrl("/mi-cuenta", false)
                         .failureUrl("/ingresar?error")
                         .permitAll())
                 .logout(salir -> salir
