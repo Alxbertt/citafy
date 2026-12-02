@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title th:text="${negocio.nombre + ' · Citafy'}">Ficha · Citafy</title>
+</head>
+<body>
+<section>
+    <a th:href="@{/negocios}">Volver a negocios</a>
+
+    <h1 class="mt-3" th:text="${negocio.nombre}"></h1>
+    <p>
+        <span th:text="${negocio.tipo.nombre}"></span> ·
+        <span th:text="${negocio.ubicacion}"></span>
+    </p>
+
+    <h2 class="h4">Servicios</h2>
+
+    <p th:if="${servicios.isEmpty()}">Todavía no hay servicios registrados.</p>
+
+    <ul th:unless="${servicios.isEmpty()}" class="list-group mb-4">
+        <li class="list-group-item" th:each="s : ${servicios}">
+            <strong th:text="${s.nombre}"></strong> ·
+            <span th:text="${s.duracionMinutos + ' min'}"></span> ·
+            Precio: <span th:text="${#numbers.formatDecimal(s.precio, 1, 2)}"></span>
+        </li>
+    </ul>
+
+    <h2 class="h4">Profesionales</h2>
+
+    <p th:if="${profesionales.isEmpty()}">Todavía no hay profesionales registrados.</p>
+
+    <ul th:unless="${profesionales.isEmpty()}" class="list-group">
+        <li class="list-group-item" th:each="p : ${profesionales}">
+            <strong th:text="${p.nombre}"></strong> ·
+            <span th:text="${p.especialidad}"></span>
+        </li>
+    </ul>
+</section>
+</body>
+</html>

@@ -30,12 +30,6 @@ public class NegocioController {
         this.tipos = tipos;
     }
 
-    @GetMapping("/negocios")
-    public String publicados(Model model) {
-        model.addAttribute("negocios", negocios.findByPublicadoTrueOrderByNombreAscIdAsc());
-        return "negocios/publicados";
-    }
-
     @GetMapping("/mi-negocio")
     public String configurar(Principal sesion, Model model) {
         var ficha = negocios.findByPropietarioCorreo(sesion.getName());

@@ -11,6 +11,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.http.HttpMethod;
 
 import java.util.Locale;
 
@@ -40,6 +41,7 @@ public class SeguridadConfig {
         return http
                 .authorizeHttpRequests(reglas -> reglas
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/negocios/{id}").permitAll()
                         .requestMatchers("/", "/registro", "/ingresar", "/error",
                                 "/negocios", "/css/**", "/images/**", "/favicon.ico").permitAll()
                         .requestMatchers("/citas/**", "/clientes/**", "/profesionales/**",
