@@ -1,8 +1,7 @@
-
 package com.citafy.citafy.controller;
 
 import com.citafy.citafy.model.Profesional;
-import com.citafy.citafy.model.TipoNegocio;
+import com.citafy.citafy.repository.NegocioRepository;
 import com.citafy.citafy.repository.ProfesionalRepository;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -16,13 +15,19 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/profesionales")
-public class ProfesionalController {
+@RequestMapping({"/profesionales", "/mi-negocio/profesionales"})
+public class ProfesionalController extends CatalogoControllerBase {
 
     private final ProfesionalRepository repository;
 
-    public ProfesionalController(ProfesionalRepository repository) {
+    public ProfesionalController(ProfesionalRepository repository, NegocioRepository negocios) {
+        super(negocios);
         this.repository = repository;
+    }
+
+    @ModelAttribute("profesional")
+    public Profesional formulario() {
+        return new Profesional();
     }
 
     @InitBinder("profesional")
@@ -32,18 +37,29 @@ public class ProfesionalController {
 
     @GetMapping
     public String listar(
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            Model model) {
 
-        model.addAttribute("profesionales",
-                repository.findByTipoNegocioId(negocio.getId()));
+        model.addAttribute("profesionales", catalogo.ficha() == null
+                ? repository.findByTipoNegocioIdAndNegocioIsNull(catalogo.tipo().getId())
+                : repository.findByNegocio(catalogo.ficha()));
 
         return "profesionales/lista";
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(Model model) {
-        model.addAttribute("profesional", new Profesional());
+    public String nuevo() {
+        return "profesionales/formulario";
+    }
+
+    @GetMapping("/editar/{id}")
+    public String editar(
+            @PathVariable Long id,
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            Model model) {
+
+        model.addAttribute("profesional", buscar(id, catalogo));
+        model.addAttribute("idEdicion", id);
         return "profesionales/formulario";
     }
 
@@ -52,12 +68,10 @@ public class ProfesionalController {
             @Valid @ModelAttribute("profesional") Profesional profesional,
             BindingResult resultado,
             @RequestParam(required = false) Long id,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            Model model) {
 
-        Profesional existente = id == null
-                ? new Profesional()
-                : buscar(id, negocio);
+        Profesional existente = id == null ? new Profesional() : buscar(id, catalogo);
 
         if (resultado.hasErrors()) {
             model.addAttribute("idEdicion", id);
@@ -66,48 +80,35 @@ public class ProfesionalController {
 
         existente.setNombre(profesional.getNombre().trim());
         existente.setEspecialidad(profesional.getEspecialidad().trim());
-        existente.setTipoNegocio(negocio);
-
+        existente.setTipoNegocio(catalogo.tipo());
+        existente.setNegocio(catalogo.ficha());
         repository.save(existente);
 
-        return "redirect:/profesionales";
-    }
-
-    @GetMapping("/editar/{id}")
-    public String editar(@PathVariable Long id,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
-
-        model.addAttribute("profesional", buscar(id, negocio));
-        model.addAttribute("idEdicion", id);
-
-        return "profesionales/formulario";
+        return "redirect:" + catalogo.prefijo() + "/profesionales";
     }
 
     @PostMapping("/eliminar/{id}")
-    public String eliminar(@PathVariable Long id,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, RedirectAttributes atributos) {
+    public String eliminar(
+            @PathVariable Long id,
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            RedirectAttributes atributos) {
 
-        Profesional profesional = buscar(id, negocio);
-
+        Profesional profesional = buscar(id, catalogo);
         try {
             repository.delete(profesional);
-            atributos.addFlashAttribute("mensaje",
-                    "Profesional eliminado correctamente.");
+            atributos.addFlashAttribute("mensaje", "Profesional eliminado correctamente.");
         } catch (DataIntegrityViolationException e) {
             atributos.addFlashAttribute("error",
                     "No se puede eliminar un profesional con citas asociadas.");
         }
 
-        return "redirect:/profesionales";
+        return "redirect:" + catalogo.prefijo() + "/profesionales";
     }
 
-    private Profesional buscar(Long id, TipoNegocio negocio) {
-        return repository.findById(id)
-                .filter(p -> p.getTipoNegocio().getId()
-                        .equals(negocio.getId()))
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND));
+    private Profesional buscar(Long id, Catalogo catalogo) {
+        return repository.findByIdAndNegocio(id, catalogo.ficha())
+                .filter(p -> catalogo.ficha() != null
+                        || p.getTipoNegocio().getId().equals(catalogo.tipo().getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

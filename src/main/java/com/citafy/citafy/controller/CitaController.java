@@ -104,16 +104,18 @@ public class CitaController {
             Model model, RedirectAttributes atributos) {
 
         if (cita.getProfesional() != null
-                && !cita.getProfesional().getTipoNegocio().getId().equals(negocio.getId())) {
-            resultado.rejectValue("profesional", "negocio",
-                    "El profesional no pertenece al negocio activo");
-        }
+                && (cita.getProfesional().getNegocio() != null
+                || !cita.getProfesional().getTipoNegocio().getId().equals(negocio.getId()))) {
+        resultado.rejectValue("profesional", "negocio",
+            "El profesional no pertenece al negocio activo");
+}
 
         if (cita.getServicio() != null
-                && !cita.getServicio().getTipoNegocio().getId().equals(negocio.getId())) {
-            resultado.rejectValue("servicio", "negocio",
-                    "El servicio no pertenece al negocio activo");
-        }
+                && (cita.getServicio().getNegocio() != null
+                || !cita.getServicio().getTipoNegocio().getId().equals(negocio.getId()))) {
+        resultado.rejectValue("servicio", "negocio",
+            "El servicio no pertenece al negocio activo");
+}
 
         // Validar que la fecha y hora no sean pasadas
         if (cita.getFechaHora() != null
@@ -227,7 +229,7 @@ public class CitaController {
 
         Map<Long, Long> porProfesional = new LinkedHashMap<>();
         var profesionales = profesionalRepository
-                .findByTipoNegocioId(negocio.getId());
+                .findByTipoNegocioIdAndNegocioIsNull(negocio.getId());
 
         for (var profesional : profesionales) {
             porProfesional.put(profesional.getId(), 0L);
@@ -250,8 +252,8 @@ public class CitaController {
     private void cargarListas(Model model, TipoNegocio negocio) {
         model.addAttribute("clientes", clienteRepository.findAll());
         model.addAttribute("profesionales",
-                profesionalRepository.findByTipoNegocioId(negocio.getId()));
+                profesionalRepository.findByTipoNegocioIdAndNegocioIsNull(negocio.getId()));
         model.addAttribute("servicios",
-                servicioRepository.findByTipoNegocioId(negocio.getId()));
+                servicioRepository.findByTipoNegocioIdAndNegocioIsNull(negocio.getId()));
     }
 }

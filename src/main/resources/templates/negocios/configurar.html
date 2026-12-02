@@ -19,6 +19,16 @@
     <p class="alert alert-success" role="status"
        th:if="${aviso}" th:text="${aviso}"></p>
 
+    <div class="d-flex gap-2 mb-3" th:if="${ficha != null}">
+        <a class="btn btn-outline-primary" th:href="@{/mi-negocio/profesionales}">
+            Profesionales
+        </a>
+
+        <a class="btn btn-outline-primary" th:href="@{/mi-negocio/servicios}">
+            Servicios
+        </a>
+    </div>
+
     <form method="post" th:action="@{/mi-negocio}" th:object="${form}"
           class="card card-body gap-2">
 

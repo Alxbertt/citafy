@@ -8,11 +8,13 @@
 <section>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Servicios</h1>
-        <a th:href="@{/servicios/nuevo}" class="btn btn-primary">Nuevo servicio</a>
+        <a th:href="@{|${catalogo.prefijo}/servicios/nuevo|}" class="btn btn-primary">Nuevo servicio</a>
     </div>
 
-    <p class="text-muted" th:if="${negocioActivo != null}">
-        Servicios de: <strong th:text="${negocioActivo.nombre}"></strong>
+    <p class="text-muted">
+        Servicios de
+        <strong th:text="${catalogo.ficha != null
+                ? catalogo.ficha.nombre : catalogo.tipo.nombre}"></strong>
     </p>
 
     <div class="alert alert-success" th:if="${mensaje}" th:text="${mensaje}"></div>
@@ -34,9 +36,9 @@
                 <td th:text="${#numbers.formatDecimal(s.precio, 1, 2)}"></td>
                 <td>
                     <a class="btn btn-sm btn-outline-primary"
-                       th:href="@{/servicios/editar/{id}(id=${s.id})}">Editar</a>
+                       th:href="@{|${catalogo.prefijo}/servicios/editar/${s.id}|}">Editar</a>
                     <form class="d-inline" method="post"
-                          th:action="@{/servicios/eliminar/{id}(id=${s.id})}">
+                          th:action="@{|${catalogo.prefijo}/servicios/eliminar/${s.id}|}">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
                     </form>
                 </td>

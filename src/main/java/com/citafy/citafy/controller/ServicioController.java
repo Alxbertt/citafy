@@ -1,7 +1,7 @@
 package com.citafy.citafy.controller;
 
 import com.citafy.citafy.model.Servicio;
-import com.citafy.citafy.model.TipoNegocio;
+import com.citafy.citafy.repository.NegocioRepository;
 import com.citafy.citafy.repository.ServicioRepository;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,13 +15,19 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-@RequestMapping("/servicios")
-public class ServicioController {
+@RequestMapping({"/servicios", "/mi-negocio/servicios"})
+public class ServicioController extends CatalogoControllerBase {
 
     private final ServicioRepository repository;
 
-    public ServicioController(ServicioRepository repository) {
+    public ServicioController(ServicioRepository repository, NegocioRepository negocios) {
+        super(negocios);
         this.repository = repository;
+    }
+
+    @ModelAttribute("servicio")
+    public Servicio formulario() {
+        return new Servicio();
     }
 
     @InitBinder("servicio")
@@ -31,29 +37,29 @@ public class ServicioController {
 
     @GetMapping
     public String listar(
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            Model model) {
 
-        model.addAttribute("servicios",
-                repository.findByTipoNegocioId(negocio.getId()));
+        model.addAttribute("servicios", catalogo.ficha() == null
+                ? repository.findByTipoNegocioIdAndNegocioIsNull(catalogo.tipo().getId())
+                : repository.findByNegocio(catalogo.ficha()));
 
         return "servicios/lista";
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(Model model) {
-        model.addAttribute("servicio", new Servicio());
+    public String nuevo() {
         return "servicios/formulario";
     }
 
     @GetMapping("/editar/{id}")
-    public String editar(@PathVariable Long id,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
+    public String editar(
+            @PathVariable Long id,
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            Model model) {
 
-        model.addAttribute("servicio", buscar(id, negocio));
+        model.addAttribute("servicio", buscar(id, catalogo));
         model.addAttribute("idEdicion", id);
-
         return "servicios/formulario";
     }
 
@@ -62,12 +68,10 @@ public class ServicioController {
             @Valid @ModelAttribute("servicio") Servicio servicio,
             BindingResult resultado,
             @RequestParam(required = false) Long id,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, Model model) {
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            Model model) {
 
-        Servicio existente = id == null
-                ? new Servicio()
-                : buscar(id, negocio);
+        Servicio existente = id == null ? new Servicio() : buscar(id, catalogo);
 
         if (resultado.hasErrors()) {
             model.addAttribute("idEdicion", id);
@@ -77,37 +81,35 @@ public class ServicioController {
         existente.setNombre(servicio.getNombre().trim());
         existente.setDuracionMinutos(servicio.getDuracionMinutos());
         existente.setPrecio(servicio.getPrecio());
-        existente.setTipoNegocio(negocio);
-
+        existente.setTipoNegocio(catalogo.tipo());
+        existente.setNegocio(catalogo.ficha());
         repository.save(existente);
 
-        return "redirect:/servicios";
+        return "redirect:" + catalogo.prefijo() + "/servicios";
     }
 
     @PostMapping("/eliminar/{id}")
-    public String eliminar(@PathVariable Long id,
-            @ModelAttribute(value = "negocioActivo", binding = false)
-            TipoNegocio negocio, RedirectAttributes atributos) {
+    public String eliminar(
+            @PathVariable Long id,
+            @ModelAttribute(value = "catalogo", binding = false) Catalogo catalogo,
+            RedirectAttributes atributos) {
 
-        Servicio servicio = buscar(id, negocio);
-
+        Servicio servicio = buscar(id, catalogo);
         try {
             repository.delete(servicio);
-            atributos.addFlashAttribute("mensaje",
-                    "Servicio eliminado correctamente.");
+            atributos.addFlashAttribute("mensaje", "Servicio eliminado correctamente.");
         } catch (DataIntegrityViolationException e) {
             atributos.addFlashAttribute("error",
                     "No se puede eliminar un servicio con citas asociadas.");
         }
 
-        return "redirect:/servicios";
+        return "redirect:" + catalogo.prefijo() + "/servicios";
     }
 
-    private Servicio buscar(Long id, TipoNegocio negocio) {
-        return repository.findById(id)
-                .filter(s -> s.getTipoNegocio().getId()
-                        .equals(negocio.getId()))
-                .orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND));
+    private Servicio buscar(Long id, Catalogo catalogo) {
+        return repository.findByIdAndNegocio(id, catalogo.ficha())
+                .filter(s -> catalogo.ficha() != null
+                        || s.getTipoNegocio().getId().equals(catalogo.tipo().getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

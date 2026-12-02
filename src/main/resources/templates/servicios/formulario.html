@@ -8,7 +8,7 @@
 <section>
     <h1 class="h3 mb-3">Servicio</h1>
 
-    <form th:action="@{/servicios/guardar}" th:object="${servicio}" method="post"
+    <form th:action="@{|${catalogo.prefijo}/servicios/guardar|}" th:object="${servicio}" method="post"
           class="card card-body">
         <input type="hidden" name="id" th:value="${idEdicion}">
 
@@ -38,7 +38,7 @@
 
         <div>
             <button type="submit" class="btn btn-primary">Guardar</button>
-            <a th:href="@{/servicios}" class="btn btn-secondary">Cancelar</a>
+            <a th:href="@{|${catalogo.prefijo}/servicios|}" class="btn btn-secondary">Cancelar</a>
         </div>
     </form>
 </section>
