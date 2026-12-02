@@ -8,6 +8,7 @@ import com.citafy.citafy.repository.ClienteRepository;
 import com.citafy.citafy.repository.ProfesionalRepository;
 import com.citafy.citafy.repository.ServicioRepository;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.beans.PropertyEditorSupport;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 
@@ -58,14 +60,24 @@ public class CitaController {
 
     @GetMapping
     public String listar(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) EstadoCita estado,
             @ModelAttribute(value = "negocioActivo", binding = false)
             TipoNegocio negocio, Model model) {
 
         model.addAttribute("citas", citaRepository.findAll().stream()
                 .filter(c -> c.getServicio().getTipoNegocio().getId()
                         .equals(negocio.getId()))
+                .filter(c -> fecha == null
+                        || c.getFechaHora().toLocalDate().equals(fecha))
+                .filter(c -> estado == null || c.getEstado() == estado)
                 .sorted(Comparator.comparing(Cita::getFechaHora))
                 .toList());
+
+        model.addAttribute("estados", EstadoCita.values());
+        model.addAttribute("fechaFiltro", fecha);
+        model.addAttribute("estadoFiltro", estado);
 
         return "citas/lista";
     }
@@ -98,9 +110,8 @@ public class CitaController {
             resultado.rejectValue("servicio", "negocio",
                     "El servicio no pertenece al negocio activo");
         }
-        
-     // Validar que la fecha y hora no sean pasadas
-        
+
+        // Validar que la fecha y hora no sean pasadas
         if (cita.getFechaHora() != null
                 && cita.getFechaHora().isBefore(LocalDateTime.now())) {
 
@@ -109,7 +120,6 @@ public class CitaController {
         }
 
         // Validar que el profesional no tenga citas solapadas
-        
         if (!resultado.hasErrors()) {
 
             LocalDateTime inicio = cita.getFechaHora();
@@ -148,8 +158,7 @@ public class CitaController {
 
         return "redirect:/citas";
     }
-    
-    
+
     @PostMapping("/{id}/estado")
     public String cambiarEstado(
             @PathVariable("id") Long id,
@@ -194,8 +203,7 @@ public class CitaController {
 
         return "redirect:/citas";
     }
-    
-    
+
     private void cargarListas(Model model, TipoNegocio negocio) {
         model.addAttribute("clientes", clienteRepository.findAll());
         model.addAttribute("profesionales",
