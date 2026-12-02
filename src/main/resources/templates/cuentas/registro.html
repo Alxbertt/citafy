@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::section})}">
+<head>
+    <title>Crear cuenta · Citafy</title>
+</head>
+<body>
+<section class="mx-auto" style="max-width: 32rem">
+    <h1 class="h3 mb-3">Crea tu cuenta</h1>
+
+    <p th:if="${exito}" th:text="${exito}"
+       class="alert alert-success" role="status"></p>
+
+    <form th:action="@{/registro}" th:object="${registro}"
+          method="post" class="card card-body gap-2">
+
+        <fieldset>
+            <legend class="h6">¿Cómo quieres empezar?</legend>
+
+            <label class="me-3">
+                <input type="radio" th:field="*{usoInicial}"
+                       value="CLIENTE" required>
+                Quiero reservar citas
+            </label>
+
+            <label>
+                <input type="radio" th:field="*{usoInicial}"
+                       value="NEGOCIO" required>
+                Tengo un negocio
+            </label>
+
+            <small class="text-danger"
+                   th:if="${#fields.hasErrors('usoInicial')}">
+                Elige una opción.
+            </small>
+        </fieldset>
+
+        <label for="nombre">Nombre</label>
+        <input class="form-control" th:field="*{nombre}"
+               autocomplete="name" maxlength="100" required>
+        <small class="text-danger" th:if="${#fields.hasErrors('nombre')}">
+            Ingresa tu nombre (máximo 100 caracteres).
+        </small>
+
+        <label for="correo">Correo electrónico</label>
+        <input class="form-control" type="email" th:field="*{correo}"
+               autocomplete="email" maxlength="254" required>
+        <small class="text-danger" th:errors="*{correo}"></small>
+
+        <label for="clave">Contraseña (8 a 128 caracteres)</label>
+        <input class="form-control" type="password" id="clave" name="clave"
+               autocomplete="new-password" minlength="8" maxlength="128" required>
+        <small class="text-danger" th:if="${#fields.hasErrors('clave')}">
+            Ingresa una contraseña válida.
+        </small>
+
+        <button class="btn btn-primary mt-2" type="submit">
+            Crear cuenta
+        </button>
+    </form>
+</section>
+</body>
+</html>
