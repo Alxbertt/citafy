@@ -8,6 +8,7 @@ import com.citafy.citafy.repository.ClienteRepository;
 import com.citafy.citafy.repository.ProfesionalRepository;
 import com.citafy.citafy.repository.ServicioRepository;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,15 +17,12 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.beans.PropertyEditorSupport;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
-
-
-import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.LinkedHashMap;
-import org.springframework.format.annotation.DateTimeFormat;
 
 @Controller
 @RequestMapping("/citas")
@@ -65,14 +63,24 @@ public class CitaController {
 
     @GetMapping
     public String listar(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) EstadoCita estado,
             @ModelAttribute(value = "negocioActivo", binding = false)
             TipoNegocio negocio, Model model) {
 
         model.addAttribute("citas", citaRepository.findAll().stream()
                 .filter(c -> c.getServicio().getTipoNegocio().getId()
                         .equals(negocio.getId()))
+                .filter(c -> fecha == null
+                        || c.getFechaHora().toLocalDate().equals(fecha))
+                .filter(c -> estado == null || c.getEstado() == estado)
                 .sorted(Comparator.comparing(Cita::getFechaHora))
                 .toList());
+
+        model.addAttribute("estados", EstadoCita.values());
+        model.addAttribute("fechaFiltro", fecha);
+        model.addAttribute("estadoFiltro", estado);
 
         return "citas/lista";
     }
@@ -100,27 +108,23 @@ public class CitaController {
             resultado.rejectValue("profesional", "negocio",
                     "El profesional no pertenece al negocio activo");
         }
+
         if (cita.getServicio() != null
                 && !cita.getServicio().getTipoNegocio().getId().equals(negocio.getId())) {
             resultado.rejectValue("servicio", "negocio",
                     "El servicio no pertenece al negocio activo");
         }
-        
-     // Validar que la fecha y hora no sean pasadas
-        
+
+        // Validar que la fecha y hora no sean pasadas
         if (cita.getFechaHora() != null
                 && cita.getFechaHora().isBefore(LocalDateTime.now())) {
-
             resultado.rejectValue("fechaHora", "fecha.pasada",
                     "No se permiten citas en fechas u horas pasadas.");
         }
 
         // Validar que el profesional no tenga citas solapadas
-        
         if (!resultado.hasErrors()) {
-
             LocalDateTime inicio = cita.getFechaHora();
-
             LocalDateTime fin = inicio.plusMinutes(
                     cita.getServicio().getDuracionMinutos());
 
@@ -130,7 +134,6 @@ public class CitaController {
                     .filter(c -> c.getEstado() != EstadoCita.CANCELADA)
                     .anyMatch(c -> {
                         LocalDateTime inicioExistente = c.getFechaHora();
-
                         LocalDateTime finExistente = inicioExistente
                                 .plusMinutes(c.getServicio().getDuracionMinutos());
 
@@ -155,8 +158,7 @@ public class CitaController {
 
         return "redirect:/citas";
     }
-    
-    
+
     @PostMapping("/{id}/estado")
     public String cambiarEstado(
             @PathVariable("id") Long id,
@@ -180,12 +182,12 @@ public class CitaController {
 
         boolean valido =
                 (actual == EstadoCita.PENDIENTE
-                    && nuevoEstado == EstadoCita.CONFIRMADA)
+                        && nuevoEstado == EstadoCita.CONFIRMADA)
                 || (actual == EstadoCita.CONFIRMADA
-                    && nuevoEstado == EstadoCita.COMPLETADA)
+                        && nuevoEstado == EstadoCita.COMPLETADA)
                 || ((actual == EstadoCita.PENDIENTE
-                    || actual == EstadoCita.CONFIRMADA)
-                    && nuevoEstado == EstadoCita.CANCELADA);
+                        || actual == EstadoCita.CONFIRMADA)
+                        && nuevoEstado == EstadoCita.CANCELADA);
 
         if (!valido) {
             atributos.addFlashAttribute("error",
@@ -195,19 +197,16 @@ public class CitaController {
 
         cita.setEstado(nuevoEstado);
         citaRepository.save(cita);
-
         atributos.addFlashAttribute("mensaje",
                 "Estado de la cita actualizado correctamente.");
 
         return "redirect:/citas";
     }
-    
-    
+
     @GetMapping("/resumen")
     public String resumen(
             @RequestParam(value = "fecha", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate fecha,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @ModelAttribute(value = "negocioActivo", binding = false)
             TipoNegocio negocio, Model model) {
 
@@ -222,13 +221,11 @@ public class CitaController {
                         fecha.plusDays(1).atStartOfDay());
 
         Map<String, Long> porEstado = new LinkedHashMap<>();
-
         for (EstadoCita estado : EstadoCita.values()) {
             porEstado.put(estado.name(), 0L);
         }
 
         Map<Long, Long> porProfesional = new LinkedHashMap<>();
-
         var profesionales = profesionalRepository
                 .findByTipoNegocioId(negocio.getId());
 
@@ -238,9 +235,7 @@ public class CitaController {
 
         for (Cita cita : citas) {
             porEstado.merge(cita.getEstado().name(), 1L, Long::sum);
-
-            porProfesional.merge(
-                    cita.getProfesional().getId(), 1L, Long::sum);
+            porProfesional.merge(cita.getProfesional().getId(), 1L, Long::sum);
         }
 
         model.addAttribute("fecha", fecha);
@@ -251,8 +246,7 @@ public class CitaController {
 
         return "citas/resumen";
     }
-    
-    
+
     private void cargarListas(Model model, TipoNegocio negocio) {
         model.addAttribute("clientes", clienteRepository.findAll());
         model.addAttribute("profesionales",
